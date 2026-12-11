@@ -1,0 +1,7 @@
+sqlglot>=25
+google-genai>=1.0
+psycopg[binary]>=3.2
+PyMySQL>=1.1
+cryptography>=43
+pymongo>=4.9
+neo4j>=5.25

@@ -1,0 +1,62 @@
+name: poliglota
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: poli-postgres
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?define DB_PASSWORD en .env}
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 10s
+      retries: 20
+
+  mysql:
+    image: mysql:8.4
+    container_name: poli-mysql
+    command: ["--skip-log-bin"]  # permite crear triggers sin privilegios de administrador
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?define DB_PASSWORD en .env}
+    ports: ["127.0.0.1:3307:3306"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      retries: 30
+
+  mongo:
+    image: mongo:7
+    container_name: poli-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD:?define DB_PASSWORD en .env}
+    ports: ["127.0.0.1:27018:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 20
+
+  cassandra:
+    image: cassandra:5.0
+    container_name: poli-cassandra
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports: ["127.0.0.1:9042:9042"]
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES'"]
+      interval: 15s
+      retries: 30
+      start_period: 60s
+
+  neo4j:
+    image: neo4j:5
+    container_name: poli-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/${DB_PASSWORD:?define DB_PASSWORD en .env}
+      NEO4J_server_memory_heap_max__size: 512m
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider localhost:7474 || exit 1"]
+      interval: 10s
+      retries: 30
